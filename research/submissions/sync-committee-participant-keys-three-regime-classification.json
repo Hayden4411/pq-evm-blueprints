@@ -1,0 +1,58 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Sync committee participant keys exact three-regime classification: aggregate, signer keys, or single key/error by participation",
+  "claim": "For pinned EthLib@7e6e4b91 (EthLib/Consensus/Transition/SyncAggregate.lean), every preset, sync committee and participation bitvector, with signed the number of set bits and size the committee size, and no hypotheses: syncParticipantPubkeys returns exactly the single aggregate key iff-regime signed = size; for signed <= size/2 with signed != size it returns exactly the keys of members whose bit is set, in committee order, and signed = 0 with 0 < size gives the empty key list; for size/2 < signed with signed != size it returns either a single key (aggregate less absent keys) or an invalidSyncCommitteeKey error; and an error outcome implies the majority regime and is always invalidSyncCommitteeKey, so errors are confined to that one regime. With the empty key list, syncAggregateVerify accepts iff the signature is the BLS point at infinity or the configured check itself accepts the empty list.",
+  "novelty": "Three-gate sweep 2026-12-14: 562 credited research slugs contain no participant-keys result (only ethlib-sync-aggregate-replay-double-reward, a replay/reward statement, and ethlib-sync-committee-updates-collapse, light-client updates); GitHub code search for syncParticipantPubkeys and syncAggregateVerify in this repository returns 0 files; 1,269 open PR titles contain no participant-keys or three-regime classification (sync-committee titles cover gossip validation, honest production/contribution, light-client branches and rewards). Upstream EthLib proofs state syncAggregateVerify_empty under a rejects-empty hypothesis and processSyncAggregate run shapes, but no classification of syncParticipantPubkeys itself. This is the exact regime frontier of which keys a node checks a sync aggregate signature against, with error confinement, not a parameter variant, census, or readout combination of a credited card.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/pq-evm-blueprints credited ethlib-sync-aggregate-replay-double-reward",
+      "relationship": "Replay of processSyncAggregate double-rewards participants; it does not classify syncParticipantPubkeys regimes or its error confinement."
+    },
+    {
+      "reference": "MuncleUscles/pq-evm-blueprints credited ethlib-sync-committee-updates-collapse",
+      "relationship": "Light-client sync committee update collapse; different mechanism from block sync aggregate key selection."
+    },
+    {
+      "reference": "ethereum/EthLib@7e6e4b91 EthLib/Consensus/Proofs/Transition/SyncAggregate.lean syncAggregateVerify_empty",
+      "relationship": "Upstream: empty key list passes exactly for point-at-infinity under a rejects-empty hypothesis on the configured check. Here the empty-list acceptance is stated hypothesis-free as an iff against the configured check, and joined to the signed = 0 key-selection regime."
+    },
+    {
+      "reference": "MuncleUscles/pq-evm-blueprints open PR #2079/#1925 sync-committee gossip validation precedence",
+      "relationship": "Gossip message validation gate order, not the block transition key selection syncParticipantPubkeys."
+    }
+  ],
+  "research_direction": "CL sync aggregate acceptance boundary: exactly which participant keys a node verifies against in each participation regime, and where key errors can occur",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib",
+        "title": "EthLib pinned commit 7e6e4b9152463e04e21d1597bcfcd17cd3ca823c (EthLib/Consensus/Transition/SyncAggregate.lean)",
+        "authors": [
+          "ethereum"
+        ],
+        "relationship": "Pinned definitions syncParticipantPubkeys, syncAggregateVerify, SyncCommittee, TransitionError.invalidSyncCommitteeKey.",
+        "priority_evidence": "Policy v7 EthLib@7e6e4b91 pin in .open-math/open-policy.json"
+      }
+    ],
+    "discovery_basis": "Credited-slug, code-search and open-PR sweeps 2026-12-14 found syncParticipantPubkeys unclaimed in this track while sync-committee gossip/honest/light-client families are crowded; the three-regime key selection with majority-only errors is the unclaimed exact frontier."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/sync-committee-participant-keys-three-regime-classification.json",
+    "reproduce": "Lean 4.36.0, EthLib@7e6e4b91: lake build EthLib.Consensus.Transition.SyncAggregate, extract artifact source, run lake env lean --trust=0 in the EthLib workspace; exit 0 and #print axioms Contribution.result gives propext, Classical.choice, Quot.sound."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xA4Eb7bebD057b0a39Ea075C05Bd9F9e4472cC198",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark",
+      "harness": "muse"
+    },
+    "contributions": "Authored the exact three-regime classification, error confinement and empty-participation acceptance boundary over the pinned sync aggregate key selection, verified locally with exact axioms."
+  },
+  "limitations": "Classifies key selection and the empty-list check only; it does not prove the majority single key equals the sum of signer keys (that needs aggregatePubkey to be the member sum, a committee invariant), nor BLS unforgeability, nor reward accounting in processSyncAggregate."
+}
