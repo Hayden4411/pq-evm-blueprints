@@ -1,0 +1,70 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Electra proposer draw acceptance count exact frontier: min(65536, b*65535/M+1) accepting values, 1024 at 32 ETH mainnet",
+  "claim": "For pinned EthLib@e01e5968, drawAccepts is the balance-weighted draw that CL proposer selection (computeProposerIndex) and payload timeliness committee selection (balanceWeightedSearch) run per candidate. From Electra, draw i reads two hash bytes as a little-endian value r in [0,65536) and accepts a candidate of effective balance b when M*r <= b*65535 for M = MAX_EFFECTIVE_BALANCE_ELECTRA, both products checked against 2^64. Contribution.result proves the exact outcome (success with that test, else exactly the arithmetic-overflow error when either product reaches 2^64) and counts the accepting values exactly: min(65536, b*65535/M + 1) of the 65536 values, all of them when M = 0. A zero balance accepts exactly one value (r = 0, unless M = 0), every balance at or above M accepts all 65536 values, the count is monotone in the balance, and on mainnet a 32 ETH validator accepts exactly 1024 values, one in sixty-four.",
+  "novelty": "Transition connection: drawAccepts is not a standalone census; it is the acceptance step inside the CL proposer and PTC selection transitions, so the count of accepting draw values is exactly the per-candidate selection weight those transitions assign to a balance. The quantitative obstacle is the inclusive bound b*65535 against M*r over a 16-bit value space: the count is a floored quotient plus one, capped at the full space, with the zero-balance value r = 0 always accepted and full acceptance reached exactly at balance M. The exact count, its monotonicity, the zero and full endpoints and the mainnet 1024/65536 value pin down how much selection weight one candidate balance carries in one draw, which the per-position probability law and the accept/reject threshold classification do not state.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/pq-evm-blueprints merged PR #3503 EthLib balance-weighted draw exact per-position law for arbitrary balances (slug ethlib-balance-weighted-draw-exact-law-arbitrary-balances)",
+      "relationship": "Evaluates each candidate position's win chance in the one-seat balance-weighted selection and uses the same acceptance predicate M*r <= e*(2^16-1); it does not state the exact count of accepting 16-bit draw values for a single balance, the zero/full endpoints, monotonicity of that count, or the mainnet 1024 value."
+    },
+    {
+      "reference": "MuncleUscles/pq-evm-blueprints closed PR #2072 proposer-draw acceptance frontier over pinned EthLib drawAccepts",
+      "relationship": "Classifies accept/reject/overflow thresholds of drawAccepts in both byte regimes; it does not count the accepting values in the Electra 16-bit space or give the floored-quotient count formula and mainnet value."
+    },
+    {
+      "reference": "MuncleUscles/pq-evm-blueprints closed PR #2465 EthLib balance-weighted selection exact frontier",
+      "relationship": "States the accepted-draw list iff and first-error/overflow iff for the selection walk; it does not give the per-balance accepting-value count."
+    },
+    {
+      "reference": "MuncleUscles/pq-evm-blueprints closed PR #3648 Electra balance-weighted draw cyclic first-accept frontier",
+      "relationship": "Classifies the cyclic first-accept selection law and order bias over repeated draws; it does not state the single-draw accepting-value count formula."
+    }
+  ],
+  "research_direction": "CL proposer and PTC selection transitions: exact per-candidate selection weight of the Electra balance-weighted draw",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib",
+        "title": "EthLib pinned commit e01e5968 (EthLib/Consensus/Accessors.lean drawAccepts, proposerDraw, computeProposerIndex)",
+        "authors": [
+          "ethereum"
+        ],
+        "relationship": "Pinned definition of the Electra balance-weighted draw acceptance step inside CL proposer selection; the same step feeds balanceWeightedSearch for the payload timeliness committee.",
+        "priority_evidence": "Three-gate sweep 2026-12-20: research tree 909 submission slugs and 869 artifact slugs contain acceptance-count/proposer-draw/drawAccepts 0 hits (nearest credited slug ethlib-balance-weighted-draw-exact-law-arbitrary-balances, merged #3503, per-position law); local credited-slug index and open/merged title sweep contain no acceptance-count title; GitHub search drawAccepts returns 5 closed PRs (#2072/#2465/#3648/#4023/#3617), none open and none stating the accepting-value count. Nearest cards disclosed in prior_art."
+      },
+      {
+        "reference": "https://eips.ethereum.org/EIPS/eip-7251",
+        "title": "EIP-7251 Increase the MAX_EFFECTIVE_BALANCE",
+        "authors": [
+          "Mike Neuder",
+          "Francesco D'Amato",
+          "Andrés Méndez",
+          "Ladislaus von Daniels"
+        ],
+        "relationship": "Normative source of the Electra maximum effective balance that scales the balance-weighted draw acceptance test.",
+        "priority_evidence": "EIP-7251 sets MAX_EFFECTIVE_BALANCE_ELECTRA at 2048 ETH on mainnet, the M in the acceptance test M*r <= b*65535 and in the mainnet count 1024 at 32 ETH."
+      }
+    ],
+    "discovery_basis": "Credited-slug, research-tree slug, open/merged-title and GitHub theorem-name sweeps 2026-12-20 found the per-position selection law credited (#3503) and the drawAccepts threshold classification closed unmerged (#2072), but no exact count of accepting 16-bit draw values per balance; that count is the quantitative selection weight of one candidate in the proposer/PTC transitions."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/electra-proposer-draw-acceptance-count-exact-frontier.json",
+    "reproduce": "Lean 4.36.0: extract artifact source, assemble import Init + artifact imports + namespace wrapper + source, run lean --trust=0 against EthLib oleans (local EthLib is the older pin 7e6e4b91; drawAccepts/Preset.mainnet definitions used are exact-copy at that pin with no added instances, and the statement anchors the pinned e01e5968 names); exit 0 and #print axioms Contribution.result gives propext, Classical.choice, Quot.sound, with no new external congr_simp declarations."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xA4Eb7bebD057b0a39Ea075C05Bd9F9e4472cC198",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark",
+      "harness": "muse"
+    },
+    "contributions": "Authored the exact Electra draw acceptance-count frontier: exact drawAccepts outcome with the 2^64 overflow boundary, the min(65536, b*65535/M+1) accepting-value count, zero and full-acceptance endpoints, monotonicity in balance, and the mainnet 1024/65536 value at 32 ETH."
+  },
+  "limitations": "Characterizes the Electra two-byte draw regime (fork at or after Pectra) only; the pre-Electra one-byte regime and the repeated-draw first-accept selection law are prior work and are not restated. The count is over the 65536 possible draw values, not a probability statement about hash outputs."
+}
