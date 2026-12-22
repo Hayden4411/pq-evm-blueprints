@@ -1,0 +1,62 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Epoch component reward attesting-count exact frontier: t+1-ceil(k*t/b) increment values earn at least k, one earns the full base reward",
+  "claim": "For pinned EthLib@e01e5968, componentDelta is the single-validator, single-vote-component stage of the pre-Altair epoch rewards-and-penalties transition (processRewardsAndPenalties through getAttestationComponentDeltas). Outside an inactivity leak, a matched component earns floor(base * floor(attesting/I) / floor(total/I)) for I = EFFECTIVE_BALANCE_INCREMENT. Contribution.result counts the attesting balances in whole increments a = 0..t, where t = floor(total/I) > 0, base > 0 and base*t < 2^64: the reward at a is exactly floor(base*a/t); for 1 <= k <= base exactly t+1-ceil(k*t/base) of the t+1 increment values earn at least k; exactly floor((t-1)/base)+1 earn nothing; exactly one value, full attestation a = t, earns the whole base reward; and one more attesting increment raises the reward by at most floor(base/t)+1.",
+  "novelty": "Transition connection: componentDelta is not a standalone division; it is the per-validator reward stage inside the pre-Altair epoch transition, so the count of attesting-increment values earning at least k is exactly how much attesting stake, in whole increments, the transition requires before a matched source/target/head component pays k gwei. The quantitative obstacle is the double floor: the attesting and total balances are first floored to whole increments and the scaled share is floored again, so the earning threshold is the ceiling ceil(k*t/base), the zero-reward band has width floor((t-1)/base)+1, and full base reward is reached at exactly one increment value. The outcome classification and the overflow frontier for componentDelta do not state these counts, the zero/full endpoints, or the one-increment step bound.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/pq-evm-blueprints closed PR #3349 Exact classification of EthLib CL epoch component reward/penalty stage",
+      "relationship": "Classifies componentDelta outcomes and errors (unmatched penalty, leak full reward, calm increment-scaled share, lifted multiplication failure); it does not count attesting-increment values by reward earned, nor give the ceil(k*t/base) threshold count, zero band, unique full-reward value, or step bound."
+    },
+    {
+      "reference": "MuncleUscles/pq-evm-blueprints closed PR #1528 EthLib componentDelta overflow frontier exact",
+      "relationship": "States the matched calm reward succeeds iff base*floor(attesting/increment) < 2^64 with the exact overflow error; this result works below that frontier and counts increment values by reward, which the overflow frontier does not."
+    },
+    {
+      "reference": "MuncleUscles/pq-evm-blueprints closed merged PR #2155 Exact classification of EthLib epoch attestation reward deltas",
+      "relationship": "Classifies the pre-Altair getAttestationComponentDeltas/getAttestationDeltas arrays per validator, including the calm share formula; it does not state the distribution count of attesting-increment values earning at least k, zero, or the full base reward."
+    },
+    {
+      "reference": "MuncleUscles/pq-evm-blueprints closed PR #1049 EthLib epoch rewards exact",
+      "relationship": "States epoch-reward regimes across forks (leak pays full base pre-Altair, head miss free, inactivity payback); it does not give the attesting-increment count frontier for one matched component."
+    },
+    {
+      "reference": "MuncleUscles/pq-evm-blueprints open PR #1535 Exact epoch rewards and penalties classification for EthLib",
+      "relationship": "Classifies epoch rewards/penalties outcomes; it does not count attesting-increment values by reward earned, nor give the ceil(k*t/base) threshold count, zero band, unique full-reward value, or step bound stated here."
+    }
+  ],
+  "research_direction": "Pre-Altair epoch rewards transition: exact attesting-stake thresholds for a matched vote component reward",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib",
+        "title": "EthLib pinned commit e01e5968 (EthLib/Consensus/Transition/EpochRewards.lean componentDelta, getAttestationComponentDeltas)",
+        "authors": [
+          "ethereum"
+        ],
+        "relationship": "Pinned definition of the per-validator matched vote-component reward in the pre-Altair epoch rewards-and-penalties transition; the same stage feeds source, target and head component deltas.",
+        "priority_evidence": "Three-gate sweep 2026-12-21: local research-slug index contains no component/epoch-reward attesting-count slug; open-PR title sweep contains no componentDelta/component-reward title; GitHub search componentDelta returns 3 closed PRs (#1049 epoch rewards regimes, #1528 overflow frontier, #3349 outcome classification), none open, none merged, and none counting attesting-increment values by reward earned. Nearest cards disclosed in prior_art."
+      }
+    ],
+    "discovery_basis": "Credited-slug, research-tree slug, open/merged-title and GitHub theorem-name sweeps 2026-12-21 found the componentDelta outcome classification (#3349) and overflow frontier (#1528) closed unmerged and the epoch attestation deltas classification merged (#2155), but no exact count of attesting-increment values earning at least k, nothing, or the full base reward; that count is the attesting-stake threshold the epoch transition imposes for each reward level."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/epoch-component-reward-attesting-count-exact-frontier.json",
+    "reproduce": "Lean 4.36.0: extract artifact source, assemble import Init + artifact imports + namespace wrapper + source, run lean --trust=0 against EthLib oleans (local verification used an exact-copy stub of componentDelta/mulChecked/liftArith/liftAccessor with the leak test modelled as a state field and used only through the hypothesis isInInactivityLeak state = .ok false, no added instances); exit 0 and #print axioms Contribution.result gives propext, Classical.choice, Quot.sound, with no new external congr_simp declarations."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xA4Eb7bebD057b0a39Ea075C05Bd9F9e4472cC198",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark",
+      "harness": "muse"
+    },
+    "contributions": "Authored the exact epoch component reward attesting-count frontier: reward floor(base*a/t) at a whole attesting increments, the t+1-ceil(k*t/base) count earning at least k, the floor((t-1)/base)+1 zero band, the unique full-reward increment value, and the one-increment step bound floor(base/t)+1."
+  },
+  "limitations": "Counts attesting balances in whole effective-balance increments a = 0..t outside an inactivity leak, below the checked-multiplication frontier base*t < 2^64, for the pre-Altair matched component stage; the unmatched penalty, leak full-reward regime and overflow error are prior classification work and are not restated. Balances between whole increments earn the reward of their floored increment count, as the pinned definition computes."
+}
