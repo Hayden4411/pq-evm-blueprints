@@ -1,0 +1,66 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Epoch inactivity penalty delay-count exact frontier: (N+1)-min(N+1,ceil((k-P)Q/e)) delays impose at least k on a missed-target validator",
+  "claim": "For pinned EthLib@e01e5968, addInactivityPenalty is the missed-target stage of the pre-Altair epoch rewards-and-penalties transition (processRewardsAndPenalties through getInactivityPenaltyDeltas): in an inactivity leak an eligible validator that missed the target pays the payback P = BASE_REWARDS_PER_EPOCH*base - proposerReward preset base plus floor(e*delay/Q), where e is its effective balance and Q is the preset inactivity penalty quotient at the fork. Contribution.result counts finality delays d = 0..N (N < 2^64, e > 0, Q > 0, below the checked-arithmetic frontier, base reward and validator reads succeeding at index 0): the penalty at d is exactly P + floor(e*d/Q); exactly (N+1) - min(N+1, ceil((k-P)*Q/e)) delays impose at least k for k > P; exactly min(N+1, floor((Q-1)/e)+1) delays impose only the payback P; and the delays imposing exactly P+v for v >= 1 are the difference of the neighbouring at-least counts. Each penalty level is therefore a plateau of finality delays whose length is governed by Q/e.",
+  "novelty": "Transition connection: addInactivityPenalty is not a standalone division; it is the penalty the pre-Altair epoch transition charges every eligible missed-target validator during an inactivity leak, on top of the payback of optimal-vote rewards. The quantitative obstacle is inverting floor(e*d/Q) against the payback offset: the at-least-k threshold delay is ceil((k-P)*Q/e), the payback-only plateau ends at floor((Q-1)/e), and exact levels are differences of neighbouring thresholds. Prior inactivity work covers the Altair score penalty floor(e*s/(bias*Q)), score excursions and ejection trajectories, and the Q=0 defect; none counts finality delays by the pre-Altair penalty imposed.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/pq-evm-blueprints research slug flag-and-inactivity-deltas-exact (Altair-to-PQ reward deltas, closed PR #3813)",
+      "relationship": "Gives first-error laws and values for getFlagIndexDeltas and the Altair getInactivityPenaltyDeltas, whose penalty is floor(e*score/(INACTIVITY_SCORE_BIAS*Q)); it does not treat the pre-Altair addInactivityPenalty finality-delay term floor(e*delay/Q) or count delays by penalty imposed."
+    },
+    {
+      "reference": "MuncleUscles/pq-evm-blueprints research slug ethlib-inactivity-leak-ejection-restoration-frontier",
+      "relationship": "Characterizes one absent validator's sustained-leak trajectory under the Altair score step and score penalty, with ejection and restoration epochs; it does not count finality delays by the pre-Altair penalty level or give the ceil((k-P)*Q/e) threshold."
+    },
+    {
+      "reference": "MuncleUscles/pq-evm-blueprints research slug beacon-inactivity-score-excursions",
+      "relationship": "Exact inactivity-score recovery over beacon-chain histories; scores, not finality delays, and no payback-plus-floor(e*delay/Q) penalty distribution."
+    },
+    {
+      "reference": "MuncleUscles/pq-evm-blueprints closed PR #3063 EthLib INACTIVITY_PENALTY_QUOTIENT=0 defect: phase-0 leak penalty silently zero",
+      "relationship": "The zero-quotient edge case of the same penalty term; this result assumes Q > 0 and counts delays by penalty level, which the defect report does not."
+    },
+    {
+      "reference": "MuncleUscles/pq-evm-blueprints research slug inclusion-reward-split-exact-frontier (closed PR #4049)",
+      "relationship": "Proposer/attester split of the inclusion reward floor((base - base/quotient)/delay); a reward divided by delay, not the inactivity penalty payback plus floor(e*delay/Q), and no delay count by penalty level."
+    },
+    {
+      "reference": "Own in-judgement epoch-component-reward-attesting-count-exact-frontier (PR #5095)",
+      "relationship": "Counts attesting-increment values by matched component reward floor(base*a/t) in the same epoch transition; different stage (componentDelta), different variable and no finality-delay penalty plateau."
+    }
+  ],
+  "research_direction": "Pre-Altair epoch rewards-and-penalties transition: exact finality-delay thresholds for the inactivity-leak missed-target penalty",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib",
+        "title": "EthLib pinned commit e01e5968 (EthLib/Consensus/Transition/EpochRewards.lean addInactivityPenalty, getInactivityPenaltyDeltas, proposerReward)",
+        "authors": [
+          "ethereum"
+        ],
+        "relationship": "Pinned definition of the missed-target inactivity penalty in the pre-Altair epoch rewards-and-penalties transition; the same stage is folded over eligible validators by getInactivityPenaltyDeltas in processRewardsAndPenalties.",
+        "priority_evidence": "Three-gate sweep 2026-12-22: research branch tree 1056 artifacts / 1096 submissions contains no inactivity-penalty delay-count slug (inactivity slugs are flag-and-inactivity-deltas-exact, ethlib-inactivity-leak-ejection-restoration-frontier, beacon-inactivity-score-excursions); bricks index (1136 bricks) contains no addInactivityPenalty or inactivity entry; GitHub search addInactivityPenalty returns 3 closed PRs (#3063/#3066 Q=0 defect, #4607 attestation rewards totality), none open or merged counting finality delays by penalty imposed, and searches for inactivity penalty finality delay count / leak penalty delay frontier return 0. Nearest cards disclosed in prior_art."
+      }
+    ],
+    "discovery_basis": "Credited-slug, research-tree, bricks and GitHub open/merged-title and theorem-name sweeps 2026-12-22 found the Altair score-penalty deltas credited, leak ejection/restoration and score-excursion frontiers, and the Q=0 defect closed, but no exact count of finality delays imposing at least k, only the payback, or exactly P+v under the pre-Altair addInactivityPenalty; those counts are the finality-delay thresholds the epoch transition imposes for each penalty level."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/epoch-inactivity-penalty-delay-count-exact-frontier.json",
+    "reproduce": "Lean 4.36.0: extract artifact source, assemble import Init + artifact imports + namespace wrapper + source, run lean --trust=0 against EthLib oleans (local verification assembled the real EthLib.Consensus.Transition.EpochRewards import; the pinned e01e5968 definition of addInactivityPenalty was checked identical via the GitHub contents API); exit 0, no warnings, and #print axioms Contribution.result gives propext, Classical.choice, Quot.sound, with no simp expansion of upstream definitions or structure projections and no new external congr_simp declarations (environment congr_simp name set identical before and after the source)."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xA4Eb7bebD057b0a39Ea075C05Bd9F9e4472cC198",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark",
+      "harness": "muse"
+    },
+    "contributions": "Authored the exact epoch inactivity penalty delay-count frontier: penalty P + floor(e*d/Q) at finality delay d, the (N+1)-min(N+1,ceil((k-P)*Q/e)) count imposing at least k, the min(N+1,floor((Q-1)/e)+1) payback-only plateau, and the exact-level distribution as a difference of neighbouring at-least counts."
+  },
+  "limitations": "Counts finality delays d = 0..N with N < 2^64 for a missed-target validator at index 0 whose base-reward and validator reads succeed, with e > 0, Q > 0 and the checked products and penalty sum below 2^64; the Q=0 defect and the Altair score penalty are prior work and are not restated. Delays are counted in epochs, the unit the pinned definition reads."
+}
