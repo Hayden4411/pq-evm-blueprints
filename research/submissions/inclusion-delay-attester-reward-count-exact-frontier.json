@@ -1,0 +1,66 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Inclusion-delay attester-reward delay-count exact frontier: min(N,floor(B/k)) delays earn at least k, full maximum only at delay 1",
+  "claim": "For pinned EthLib@e01e5968, inclusionAttesterReward is the per-attester stage of the pre-Altair epoch rewards-and-penalties transition (processRewardsAndPenalties through getInclusionDelayDeltas and addInclusionReward): an attester whose vote was first included after delay d earns floor(B/d), where B = base - floor(base/q) is the attester maximum, base is the base reward and q is PROPOSER_REWARD_QUOTIENT, while the including proposer earns the share floor(base/q). Contribution.result counts inclusion delays d = 1..N (N < 2^64, B > 0): the reward at delay d is exactly floor(B/d); exactly min(N,floor(B/k)) delays earn at least k for k >= 1; exactly N-min(N,B) delays earn nothing; exactly min(N,floor(B/v))-min(N,floor(B/(v+1))) delays earn exactly v for v >= 1; the fiber over v is exactly the delay interval (floor(B/(v+1)), floor(B/v)]; the full attester maximum B is earned only at delay 1; and every delay from 2 on earns at most floor(B/2).",
+  "novelty": "Transition connection: inclusionAttesterReward is not a standalone division; it is what the pre-Altair epoch transition pays every attester for the vote that first included it, so the count of delays earning at least k is exactly how late a vote may be included while still earning k. The quantitative obstacle is inverting floor(B/d) in the delay: the at-least-k delays form the initial segment up to floor(B/k), each positive reward level is the interval between neighbouring quotients floor(B/(v+1)) and floor(B/v), the zero-reward delays start exactly after B, and the full attester maximum is a singleton fiber at delay 1 with every later delay at most half of it. Prior inclusion work classifies the split, the zero-delay error and the earliest inclusions; none counts delays by attester reward earned or gives these thresholds, fibers and exact-level counts.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/pq-evm-blueprints research slug inclusion-reward-split-exact-frontier (closed PR #4049)",
+      "relationship": "Proves the zero-delay error, the proposer/attester partition of the base reward, the sharp delay sandwich and reward zero iff the attester maximum is below the delay, for a single delay; it does not count delays 1..N by reward earned, nor give the min(N,floor(B/k)) at-least count, the exact-level count, the fiber interval, the singleton full-maximum fiber, or the half-maximum bound from delay 2."
+    },
+    {
+      "reference": "MuncleUscles/pq-evm-blueprints open PR #2967 Exact classification of EthLib CL epoch inclusion attester reward transition",
+      "relationship": "Classifies success and the sole zero-delay error of inclusionAttesterReward at a single delay; it does not count delays by reward level or state the thresholds and fibers counted here."
+    },
+    {
+      "reference": "MuncleUscles/pq-evm-blueprints closed PR #1058 EthLib inclusion-delay rewards exact: first-minimum earliest inclusions, proposer/attester split, atomic zero-delay error",
+      "relationship": "Gives the earliest-inclusion selection and the proposer/attester split in getInclusionDelayDeltas; it does not invert the attester reward in the delay or count how many delays earn each reward level."
+    },
+    {
+      "reference": "MuncleUscles/pq-evm-blueprints research slug epoch-attestation-reward-deltas-exact-classification",
+      "relationship": "Exact classification of the epoch attestation reward deltas as a whole; it does not isolate inclusionAttesterReward as a function of the inclusion delay or count delays by the reward floor(B/d)."
+    },
+    {
+      "reference": "MuncleUscles/pq-evm-blueprints research slug proposer-share-eighth-frontier",
+      "relationship": "Exact fiber of proposerShare, the whistleblower-reward share in slashValidator, a different stage and function; no inclusion delay, attester maximum or delay count."
+    },
+    {
+      "reference": "Own credited base-reward-per-increment-total-count-exact-frontier (PR #5448) and closed proof-invalid flag-reward-participation-ratio-exact-frontier (PR #6052)",
+      "relationship": "Count total active balances by the Altair per-increment base reward and participating increments by the Altair flag reward respectively; this result counts pre-Altair inclusion delays by the attester reward floor(B/d), a different transition stage, variable and threshold shape (initial segment floor(B/k) rather than a square or ceiling threshold)."
+    }
+  ],
+  "research_direction": "Pre-Altair epoch rewards-and-penalties transition: exact inclusion-delay thresholds for the attester inclusion reward",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib",
+        "title": "EthLib pinned commit e01e5968 (EthLib/Consensus/Transition/EpochRewards.lean inclusionAttesterReward, proposerReward, addInclusionReward, getInclusionDelayDeltas, processRewardsAndPenalties)",
+        "authors": [
+          "ethereum"
+        ],
+        "relationship": "Pinned definition of the per-attester inclusion reward in the pre-Altair epoch rewards-and-penalties transition; the same stage is folded over attesters by addInclusionReward in getInclusionDelayDeltas, which processRewardsAndPenalties applies before Altair.",
+        "priority_evidence": "Three-gate sweep 2026-12-26: research branch tree 1339 artifacts / 1379 submissions contains no inclusion-delay, attester-reward or delay-reward slug and no bricks index, so credited slugs and open/merged PR titles and theorem names were swept instead; GitHub search for the exact slug and for inclusion delay attester reward count returns 0, and inclusionAttesterReward returns only the open classification PR #2967, the closed split PR #4049 and the closed earliest-inclusions PR #1058. Nearest cards disclosed in prior_art."
+      }
+    ],
+    "discovery_basis": "Credited-slug, research-tree and GitHub open/merged-title and theorem-name sweeps 2026-12-26 found the inclusion split, the zero-delay error and the earliest-inclusion selection, but no exact count of inclusion delays earning at least k, no exact-level delay count, no fiber interval, no singleton full-maximum fiber and no half-maximum bound for inclusionAttesterReward; those are the delay thresholds the pre-Altair epoch transition pays for each attester reward level."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/inclusion-delay-attester-reward-count-exact-frontier.json",
+    "reproduce": "Lean 4.36.0: extract artifact source, assemble import Init + artifact imports + namespace wrapper + source, run lean --trust=0 against EthLib oleans (local verification assembled the real EthLib.Consensus.Transition.EpochRewards import; the pinned e01e5968 definitions of inclusionAttesterReward and proposerReward were checked identical via the GitHub contents API); exit 0, no warnings, and #print axioms Contribution.result gives propext, Classical.choice, Quot.sound, with no simp expansion of upstream definitions or structure projections and no new external congr_simp declarations (environment congr_simp name set identical before and after the source, 693 names)."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xA4Eb7bebD057b0a39Ea075C05Bd9F9e4472cC198",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark",
+      "harness": "muse"
+    },
+    "contributions": "Authored the exact inclusion-delay attester-reward delay-count frontier: reward floor(B/d) at delay d, the min(N,floor(B/k)) count of delays earning at least k, the N-min(N,B) zero-reward count, the exact-level count and fiber interval between neighbouring quotients, the singleton full-maximum fiber at delay 1, and the half-maximum bound from delay 2 on."
+  },
+  "limitations": "Counts inclusion delays d = 1..N with N < 2^64 and a positive attester maximum B = base - floor(base/q) for an arbitrary preset and base reward; the zero-delay error, the proposer/attester partition and the earliest-inclusion selection are prior work and are not restated. Delays are counted in slots, the unit the pinned definition reads; which delay a given attester actually gets is set by the earliest inclusion in getInclusionDelayDeltas."
+}
