@@ -1,0 +1,70 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Slot-component duration basis-point count exact frontier: ceil((10000k-5000)/D) basis points first reach k milliseconds",
+  "claim": "For pinned EthLib@e01e5968, getSlotComponentDurationMs is the shared slot-component clock behind the consensus duty deadlines (attestation due, aggregate due, sync message and contribution due, proposer reorg cutoff): for a slot of D>0 milliseconds and b basis points it returns floor((b*D+5000)/10000) milliseconds, rounding to the nearest millisecond with a half rounding up. Contribution.result counts basis points b=0..N (with N*D+5000<2^64): exactly (N+1)-min(N+1,ceil((10000k-5000)/D)) of them reach a duration of at least k milliseconds for k>=1; exactly min(N+1,floor(4999/D)+1) give duration zero; an exact duration v>=1 is the difference of the neighbouring at-least counts; the rounding is down when b*D mod 10000 is below 5000, up above 5000, and up at exactly 5000 where 10000 times the duration equals b*D+5000 exactly; one full slot of 10000 more basis points adds exactly D milliseconds; and for b<2^64 the checked computation succeeds exactly when b*D+5000<2^64.",
+  "novelty": "Transition connection: getSlotComponentDurationMs is not a standalone rounding; every duty deadline of the consensus layer is read from it, so the basis-point thresholds at which a deadline moves by one millisecond are the granularity at which attestation, aggregation, sync-committee and reorg timing can be configured at all. The quantitative obstacle is the half-up rounding interacting with the slot length D: a duration of k milliseconds is first reached not at 10000k/D basis points but at ceil((10000k-5000)/D), the zero duration persists for floor(4999/D)+1 basis points, and the exact-half residue b*D mod 10000 = 5000 is the unique residue where the rounded duration overshoots the exact share by the full half millisecond. Counting basis points by the duration they give, with the exact fiber counts, the half-up trichotomy, the full-slot period and the checked-overflow frontier, is the new content.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/pq-evm-blueprints closed PR #6052 flag-reward participation ratio (own, proof-invalid 2026-12-27)",
+      "relationship": "Counts participation-flag rewards and was rejected proof-invalid because its root statement indexed PARTICIPATION_FLAG_WEIGHTS, generating a self-definition proof obligation; it does not touch slot-component timing. This root statement is index-free and match-free."
+    },
+    {
+      "reference": "MuncleUscles/pq-evm-blueprints open PR #6310 inclusion-delay attester reward count (own, in judging)",
+      "relationship": "Counts inclusion delays by attester reward in the pre-Altair epoch transition; it does not count basis points by slot-component duration, give the ceil((10000k-5000)/D) threshold, or the half-up trichotomy."
+    },
+    {
+      "reference": "MuncleUscles/pq-evm-blueprints research slug pq-aggregation-cutoff-due-gap-exact",
+      "relationship": "Classifies the PQ aggregation cutoff getAggregationCutoffMs and its gap to the aggregate due time; the slot part enters as a black box and no basis points are counted by duration."
+    },
+    {
+      "reference": "MuncleUscles/pq-evm-blueprints closed PR #4727 PQ aggregator delay exact frontier",
+      "relationship": "Proves the aggregator delay is position times the aggregator slot part, with overflow and monotonicity in position; it does not count basis points by the duration getSlotComponentDurationMs returns."
+    },
+    {
+      "reference": "MuncleUscles/pq-evm-blueprints closed PR #901 exact slot/time conversion normal forms",
+      "relationship": "Normal forms and round trip for computeSlotAtTimeMs and computeTimeAtSlotMs; it does not treat basis-point parts of a slot, their rounding, or their duration counts."
+    },
+    {
+      "reference": "MuncleUscles/pq-evm-blueprints merged PR #5448 base-reward per-increment total count (own, credited)",
+      "relationship": "Counts total active balances by per-increment base reward floor(I*F/isqrt(T)) in the epoch rewards transition; a different function, denominator and threshold shape from the slot-component clock."
+    },
+    {
+      "reference": "MuncleUscles/pq-evm-blueprints research slug ethlib-aggregator-selection-modulus-exact",
+      "relationship": "Exact spectrum of the aggregator selection modulus max(1,floor(n/16)); it does not count basis points by millisecond duration or treat the half-up rounding of getSlotComponentDurationMs."
+    }
+  ],
+  "research_direction": "Consensus duty timing: exact basis-point thresholds for slot-component deadlines in milliseconds",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib",
+        "title": "EthLib pinned commit e01e5968 (EthLib/Consensus/Time.lean getSlotComponentDurationMs and its duty-deadline readers, EthLib/Consensus/Constants.lean BASIS_POINTS, EthLib/Base/Uint64.lean checked arithmetic)",
+        "authors": [
+          "ethereum"
+        ],
+        "relationship": "Pinned definition of the slot-component duration in milliseconds from basis points, rounding half up, read by the attestation, aggregate, sync-message and contribution due times and the proposer reorg cutoff; the checked multiplication and addition fail exactly on 64-bit overflow.",
+        "priority_evidence": "Three-gate sweep 2026-12-27: research branch tree 1461 artifacts / 1501 submissions contains no slot-component, basis-point or duration-count slug (aggregation-cutoff and aggregator-delay cards disclosed in prior_art); GitHub search for getSlotComponentDurationMs, BASIS_POINTS duration and SLOT_DURATION_MS cutoff returns 0, and DurationMs slot component returns 0. Nearest cards disclosed in prior_art."
+      }
+    ],
+    "discovery_basis": "getSlotComponentDurationMs is a checked half-up rounding of slot duration times basis points over BASIS_POINTS; the checked multiplication and addition fail exactly on 64-bit overflow, and the rounded value as a function of basis points has exact level thresholds and fiber counts obtained by inverting the half-up rounding interval."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/slot-component-duration-basis-point-count-exact-frontier.json",
+    "reproduce": "Lean 4.36.0: extract artifact source, assemble import Init + artifact imports + namespace wrapper + source, run lean --trust=0 against EthLib oleans; exit 0, no warnings, and #print axioms Contribution.result gives propext and Quot.sound (no Classical.choice needed), with no simp expansion of upstream definitions (unfold and rewrite only, external congr_simp name count unchanged 688 to 688 in local assembly). The pinned e01e5968 definitions of getSlotComponentDurationMs, BASIS_POINTS and the checked arithmetic were checked identical via the GitHub contents API. The root statement is index-free and match-free."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xA4Eb7bebD057b0a39Ea075C05Bd9F9e4472cC198",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark",
+      "harness": "muse"
+    },
+    "contributions": "Authored the exact slot-component duration basis-point count frontier: duration floor((b*D+5000)/10000) at b basis points of a D-millisecond slot, the (N+1)-min(N+1,ceil((10000k-5000)/D)) count reaching k milliseconds, the floor(4999/D)+1 zero-duration count, exact-duration fiber counts, the half-up rounding trichotomy with exact-half overshoot, the full-slot period adding exactly D, and the checked-overflow frontier at b*D+5000=2^64."
+  },
+  "limitations": "Counts basis points b=0..N for a configuration with positive SLOT_DURATION_MS and N*D+5000<2^64, with the overflow frontier stated separately for every b<2^64; the duty deadlines that read the duration, their fork-dependent basis-point settings and the slot clock itself are prior work and are not restated. Durations are counted in whole milliseconds, the unit the pinned definition returns."
+}
