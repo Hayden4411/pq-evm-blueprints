@@ -1,0 +1,74 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "FFG justification supermajority margin exact frontier: least added balance (2T+2-3B)/3 reaches 2T<=3B, disjoint votes cannot both justify",
+  "claim": "For pinned EthLib@e01e5968, weighJustificationAndFinalization is the epoch-transition stage that justifies the previous and current epoch checkpoints from their attesting balances against the total active balance T: an epoch with attesting balance B is justified exactly when 2*T<=3*B, the Gasper supermajority test compared without division. Contribution.result gives the exact margin of that test: for every B the least additional attesting balance reaching justification is (2*T+2-3*B)/3 in natural division, that amount always suffices, no smaller amount does, and it is zero exactly when B already justifies. Two attesting balances P and C with P+C<=T cannot both justify when T is positive, so conflicting checkpoints cannot both be justified from disjoint vote sets inside one total. A successful weighing is classified exactly: the three checked products P*3, T*2 and C*3 fit in 64 bits, the old current justified checkpoint becomes the previous justified checkpoint, and the new current justified checkpoint has the current epoch when C justifies, else the previous epoch when only P justifies, else it is the old current justified checkpoint unchanged.",
+  "novelty": "Transition connection: weighJustificationAndFinalization is not a standalone comparison; it is the stage of the epoch transition that moves the justified checkpoints every later finalization rule, fork-choice justified state and weak-subjectivity check reads. The quantitative obstacle is the division-free supermajority test 2*T<=3*B interacting with checked 64-bit products and the two-epoch checkpoint rotation: the exact additional balance needed is the ceiling margin (2*T+2-3*B)/3, not a rounded two-thirds share, and disjoint attesting sets inside one total are separated by the strict gap between 3*T and 4*T. Giving the least-margin formula with sharpness, the conflicting-justification impossibility for disjoint balances, the checked-product overflow frontier and the exact three-way checkpoint classification of a successful weighing is the new content.",
+  "prior_art": [
+    {
+      "reference": "MuncleUscles/pq-evm-blueprints open PR #1733 exact epoch justification classification for EthLib",
+      "relationship": "Classifies the epoch justification stage and its first failures; it does not give the least additional attesting balance (2*T+2-3*B)/3, its sharpness, or the disjoint-balance conflicting-justification impossibility."
+    },
+    {
+      "reference": "MuncleUscles/pq-evm-blueprints closed PR #2047 weighJustificationAndFinalization bit bridge and FFG accountable safety",
+      "relationship": "Bridges the justification bits to accountable safety over shared signers; it does not state the exact supermajority margin formula, the checked-product frontier, or the three-way checkpoint epoch classification proved here."
+    },
+    {
+      "reference": "MuncleUscles/pq-evm-blueprints research slug justification-finalization-transition",
+      "relationship": "Credited transition card for justification and finalization; the least-margin optimum and disjoint-balance impossibility are not its statement."
+    },
+    {
+      "reference": "MuncleUscles/pq-evm-blueprints research slug justification-finalization-weighing-defect",
+      "relationship": "Credited defect card on the weighing stage; it does not give the exact additional-balance margin or classify successful weighings by which epoch checkpoint survives."
+    },
+    {
+      "reference": "MuncleUscles/pq-evm-blueprints research slug ethlib-ffg-justification-accountability",
+      "relationship": "End-to-end justification accountability over runs; it does not isolate the single-weighing margin optimum (2*T+2-3*B)/3 or the overflow frontier of its three checked products."
+    },
+    {
+      "reference": "MuncleUscles/pq-evm-blueprints closed PR #6310 inclusion-delay attester reward count (own, merit-rejected 2026-12-28)",
+      "relationship": "Counted inclusion delays by attester reward as a consequence of a closed-form floor division and was merit-rejected as marginal; this frontier is an optimum margin and an impossibility for disjoint balances, not an input count of a closed form."
+    },
+    {
+      "reference": "MuncleUscles/pq-evm-blueprints merged PR #5448 base-reward per-increment total count (own, credited)",
+      "relationship": "Counts total active balances by per-increment base reward in the epoch rewards transition; a different stage, test and margin shape from FFG justification."
+    },
+    {
+      "reference": "MuncleUscles/pq-evm-blueprints closed PR #2002 withheld-seat early-decision margin taxonomy for PTC majority",
+      "relationship": "Margins for the payload timeliness committee strict-majority vote; it does not treat the FFG two-thirds attesting-balance test, checkpoint rotation, or disjoint conflicting justification."
+    }
+  ],
+  "research_direction": "Casper FFG justification: exact supermajority margin and conflicting-justification impossibility in the epoch transition",
+  "provenance": {
+    "mode": "formalization",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib",
+        "title": "EthLib pinned commit e01e5968 (EthLib/Consensus/Transition/EpochJustification.lean weighJustificationAndFinalization and justifyCheckpoint, EthLib/Base/Uint64.lean checked multiplication)",
+        "authors": [
+          "ethereum"
+        ],
+        "relationship": "Pinned definition of the epoch justification weighing: previous and current target balances are compared with the total active balance by 2*T<=3*B, justified checkpoints rotate, and the checked products fail exactly on 64-bit overflow.",
+        "priority_evidence": "Three-gate sweep 2026-12-28: research branch tree 3248 entries / 1619 submissions contains no ffg-justification-supermajority-margin slug (justification-finalization-transition, justification-finalization-weighing-defect and ethlib-ffg-justification-accountability disclosed in prior_art); GitHub search for the exact slug, supermajority margin and least additional attesting balance returns 0, weighJustificationAndFinalization returns the open classification #1733 and closed cards disclosed in prior_art. No local bricks index exists for this track, so credited slugs plus open/merged PR title search are the three gates."
+      }
+    ],
+    "discovery_basis": "weighJustificationAndFinalization compares 2*T with 3*B for the previous and current attesting balances through checked 64-bit products and rotates the justified checkpoints; inverting the division-free supermajority test gives the least additional balance (2*T+2-3*B)/3, and two disjoint balances inside one total cannot both pass because their tests would sum to 4*T<=3*T."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/ffg-justification-supermajority-margin-exact-frontier.json",
+    "reproduce": "Lean 4.36.0: extract artifact source, assemble import Init + artifact imports + namespace wrapper + source, run lean --trust=0 against EthLib oleans; exit 0, no warnings, and #print axioms Contribution.result gives propext, Classical.choice and Quot.sound. No simp expansion of upstream definitions (unfold and rewrite only; external congr_simp name count unchanged 363 to 363 in local assembly). The root statement is index-free, match-free and references only pinned EthLib names."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xA4Eb7bebD057b0a39Ea075C05Bd9F9e4472cC198",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "muse-spark",
+      "harness": "muse"
+    },
+    "contributions": "Authored the exact FFG justification supermajority margin frontier: least additional attesting balance (2*T+2-3*B)/3 reaching 2*T<=3*B with sharpness and zero-margin characterization, impossibility of both disjoint attesting balances inside one positive total justifying, the checked-product 64-bit frontier, and the exact three-way justified-checkpoint classification of a successful weighJustificationAndFinalization."
+  },
+  "limitations": "Balances are the previous and current target attesting balances and the total active balance passed to weighJustificationAndFinalization, in gwei; how those balances are tallied from participation flags or pending attestations, the finalization bit rules that read the rotated checkpoints, and block-root availability for a newly justified checkpoint are prior work and are not restated. The disjoint-balance impossibility assumes the two attesting balances sum to at most the total, as disjoint vote sets inside one active set do."
+}
